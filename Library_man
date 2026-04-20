@@ -1,0 +1,219 @@
+#include <iostream>
+#include <fstream>
+#include <cstring>
+using namespace std;
+
+class Book {
+private:
+    int bookID;
+    char title[50];
+    char author[50];
+    bool issued;
+
+public:
+    void addBook() {
+        cout << "Enter Book ID: ";
+        cin >> bookID;
+        cin.ignore();
+        cout << "Enter Title: ";
+        cin.getline(title, 50);
+        cout << "Enter Author: ";
+        cin.getline(author, 50);
+        issued = false;
+    }
+
+    void display() const {
+        cout << "\nBook ID: " << bookID;
+        cout << "\nTitle: " << title;
+        cout << "\nAuthor: " << author;
+        cout << "\nStatus: " << (issued ? "Issued" : "Available") << endl;
+    }
+
+    int getID() const { return bookID; }
+    bool isIssued() const { return issued; }
+
+    void issueBook() { issued = true; }
+    void returnBook() { issued = false; }
+
+    bool searchTitle(const char* t) const {
+        return strstr(title, t) != NULL;
+    }
+
+    bool searchAuthor(const char* a) const {
+        return strstr(author, a) != NULL;
+    }
+};
+
+// Add book
+void addBook() {
+    Book b;
+    ofstream file("library.dat", ios::binary | ios::app);
+
+    b.addBook();
+    file.write((char*)&b, sizeof(b));
+
+    file.close();
+    cout << "Book Added Successfully!\n";
+}
+
+// Display all books
+void displayBooks() {
+    Book b;
+    ifstream file("library.dat", ios::binary);
+
+    if (!file) {
+        cout << "No books found!\n";
+        return;
+    }
+
+    while (file.read((char*)&b, sizeof(b))) {
+        b.display();
+        cout << "----------------------";
+    }
+
+    file.close();
+}
+
+// Issue book
+void issueBook() {
+    int id;
+    bool found = false;
+    Book b;
+
+    cout << "Enter Book ID to Issue: ";
+    cin >> id;
+
+    fstream file("library.dat", ios::binary | ios::in | ios::out);
+
+    while (file.read((char*)&b, sizeof(b))) {
+        if (b.getID() == id && !b.isIssued()) {
+            b.issueBook();
+
+            int pos = -1 * sizeof(b);
+            file.seekp(pos, ios::cur);
+            file.write((char*)&b, sizeof(b));
+
+            cout << "Book Issued Successfully!\n";
+            found = true;
+            break;
+        }
+    }
+
+    file.close();
+
+    if (!found)
+        cout << "Book not available or not found!\n";
+}
+
+// Return book
+void returnBook() {
+    int id;
+    bool found = false;
+    Book b;
+
+    cout << "Enter Book ID to Return: ";
+    cin >> id;
+
+    fstream file("library.dat", ios::binary | ios::in | ios::out);
+
+    while (file.read((char*)&b, sizeof(b))) {
+        if (b.getID() == id && b.isIssued()) {
+            b.returnBook();
+
+            int pos = -1 * sizeof(b);
+            file.seekp(pos, ios::cur);
+            file.write((char*)&b, sizeof(b));
+
+            cout << "Book Returned Successfully!\n";
+            found = true;
+            break;
+        }
+    }
+
+    file.close();
+
+    if (!found)
+        cout << "Book not found or already available!\n";
+}
+
+// Search by title
+void searchByTitle() {
+    char t[50];
+    bool found = false;
+    Book b;
+
+    cin.ignore();
+    cout << "Enter Title to Search: ";
+    cin.getline(t, 50);
+
+    ifstream file("library.dat", ios::binary);
+
+    while (file.read((char*)&b, sizeof(b))) {
+        if (b.searchTitle(t)) {
+            b.display();
+            found = true;
+        }
+    }
+
+    file.close();
+
+    if (!found)
+        cout << "No matching book found!\n";
+}
+
+// Search by author
+void searchByAuthor() {
+    char a[50];
+    bool found = false;
+    Book b;
+
+    cin.ignore();
+    cout << "Enter Author to Search: ";
+    cin.getline(a, 50);
+
+    ifstream file("library.dat", ios::binary);
+
+    while (file.read((char*)&b, sizeof(b))) {
+        if (b.searchAuthor(a)) {
+            b.display();
+            found = true;
+        }
+    }
+
+    file.close();
+
+    if (!found)
+        cout << "No matching book found!\n";
+}
+
+// Main menu
+int main() {
+    int choice;
+
+    do {
+        cout << "\n===== Library Management System =====\n";
+        cout << "1. Add Book\n";
+        cout << "2. Display All Books\n";
+        cout << "3. Issue Book\n";
+        cout << "4. Return Book\n";
+        cout << "5. Search by Title\n";
+        cout << "6. Search by Author\n";
+        cout << "7. Exit\n";
+        cout << "Enter your choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1: addBook(); break;
+            case 2: displayBooks(); break;
+            case 3: issueBook(); break;
+            case 4: returnBook(); break;
+            case 5: searchByTitle(); break;
+            case 6: searchByAuthor(); break;
+            case 7: cout << "Exiting...\n"; break;
+            default: cout << "Invalid choice!\n";
+        }
+
+    } while (choice != 7);
+
+    return 0;
+}
